@@ -29,16 +29,20 @@ try {
         $message = $update->getMessage();
         $tempfile = tempnam(sys_get_temp_dir(), 'getformatbot');
         if ($tempfile) {
-            $parser = new TelegramMarkdown($message->getText(), $message->getEntities());
-            file_put_contents($tempfile, $parser->getCode());
-            $file = new \CURLFile($tempfile, "plain/text", "post" . $message->getMessageId() . ".txt");
-            $bot->sendDocument(
-                $message->getChat()->getId(),
-                $file,
-                null,
-                $message->getMessageId()
-            );
-            unlink($tempfile);
+            try {
+                $parser = new TelegramMarkdown($message->getText(), $message->getEntities());
+                file_put_contents($tempfile, $parser->getCode());
+                $file = new \CURLFile($tempfile, "plain/text", "post" . $message->getMessageId() . ".txt");
+                $bot->sendDocument(
+                    $message->getChat()->getId(),
+                    $file,
+                    null,
+                    $message->getMessageId()
+                );
+                unlink($tempfile);
+            } catch (Throwable $e) {
+                $bot->sendMessage($message->getChat()->getId(), $e->getMessage());
+            }
         }
     }, function ($message) use ($bot) {
         return true;
