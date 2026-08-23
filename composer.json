@@ -17,12 +17,12 @@
     "markdown"
   ],
   "require": {
-    "php": ">=8.0",
+    "php": ">=8.3",
     "ext-mbstring": "*",
     "telegram-bot/api": "*"
   },
   "require-dev": {
-    "squizlabs/php_codesniffer": "3.5.* || 3.6.*"
+    "squizlabs/php_codesniffer": "4.*"
   },
   "scripts": {
     "style:check": "vendor/bin/phpcs",
