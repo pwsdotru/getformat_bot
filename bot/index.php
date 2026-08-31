@@ -9,7 +9,7 @@ use TelegramBot\Api\Client;
 use TelegramBot\Api\Exception;
 use src\TelegramMarkdown;
 
-const debug_user = "pwsdotru";
+const DEBUG_USER = "pwsdotru";
 
 try {
     $config = parse_ini_file(__DIR__ . "/config.ini");
@@ -32,7 +32,7 @@ try {
         /** @var \TelegramBot\Api\Types\Message $message */
         $message = $update->getMessage();
         try {
-            if (debug_user === $message->getFrom()->getUsername()) {
+            if (DEBUG_USER === $message->getFrom()->getUsername()) {
                 $origfile = tempnam(sys_get_temp_dir(), 'origifile');
                 if ($origfile) {
                     file_put_contents($origfile, $message->getText());
@@ -75,7 +75,7 @@ try {
                 unlink($tempfile);
             }
         } catch (Throwable $e) {
-            if (debug_user === $message->getFrom()->getUsername()) {
+            if (DEBUG_USER === $message->getFrom()->getUsername()) {
                 $bot->sendMessage($message->getChat()->getId(), $e->getMessage());
             }
             error_log(sprintf("Exception: %s on %s:%d\n\n", $e->getMessage(), $e->getFile(), $e->getLine()));
