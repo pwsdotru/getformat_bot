@@ -9,6 +9,8 @@ use TelegramBot\Api\Client;
 use TelegramBot\Api\Exception;
 use src\TelegramMarkdown;
 
+const debug_user = "pwsdotru";
+
 try {
     $config = parse_ini_file(__DIR__ . "/config.ini");
     $bot = new Client($config["TOKEN"]);
@@ -19,7 +21,9 @@ try {
     });
 
     $bot->command('start', function ($message) use ($bot) {
-        $msg = "Hi. I'm can help you save any telegram post. Type /help for details";
+        /** @var \TelegramBot\Api\Types\Message $message */
+        $username = $message->getFrom()->getUsername();
+        $msg = sprintf("Hi, %s. I'm can help you save any telegram post. Type /help for details", $username);
         $bot->sendMessage($message->getChat()->getId(), $msg, "markdown");
     });
 
@@ -27,9 +31,38 @@ try {
         /** @var \TelegramBot\Api\Types\Update $update */
         /** @var \TelegramBot\Api\Types\Message $message */
         $message = $update->getMessage();
-        $tempfile = tempnam(sys_get_temp_dir(), 'getformatbot');
-        if ($tempfile) {
-            try {
+        try {
+            if (debug_user === $message->getFrom()->getUsername()) {
+                $origfile = tempnam(sys_get_temp_dir(), 'origifile');
+                if ($origfile) {
+                    file_put_contents($origfile, $message->getText());
+                    $original = new \CURLFile($origfile, "plain/text", "original" . $message->getMessageId() . ".txt");
+                    $bot->sendDocument(
+                        $message->getChat()->getId(),
+                        $original,
+                        null,
+                        $message->getMessageId()
+                    );
+                    unlink($origfile);
+                }
+                $entities = $message->getEntities();
+                if (!empty($entities)) {
+                    $entityfile = tempnam(sys_get_temp_dir(), 'entity');
+                    if ($entityfile) {
+                        file_put_contents($entityfile, print_r($entities, true));
+                        $entity = new \CURLFile($entityfile, "plain/text", "entity" . $message->getMessageId() . ".txt");
+                        $bot->sendDocument(
+                            $message->getChat()->getId(),
+                            $entity,
+                            null,
+                            $message->getMessageId()
+                        );
+                        unlink($entityfile);
+                    }
+                }
+            }
+            $tempfile = tempnam(sys_get_temp_dir(), 'getformatbot');
+            if ($tempfile) {
                 $parser = new TelegramMarkdown($message->getText(), $message->getEntities());
                 file_put_contents($tempfile, $parser->getCode());
                 $file = new \CURLFile($tempfile, "plain/text", "post" . $message->getMessageId() . ".txt");
@@ -40,15 +73,18 @@ try {
                     $message->getMessageId()
                 );
                 unlink($tempfile);
-            } catch (Throwable $e) {
+            }
+        } catch (Throwable $e) {
+            if (debug_user === $message->getFrom()->getUsername()) {
                 $bot->sendMessage($message->getChat()->getId(), $e->getMessage());
             }
+            error_log(sprintf("Exception: %s on %s:%d\n\n", $e->getMessage(), $e->getFile(), $e->getLine()));
         }
     }, function ($message) use ($bot) {
         return true;
     });
     $bot->run();
 } catch (Exception $e) {
-    printf("Exception: %s on %s:%d\n\n", $e->getMessage(), $e->getFile(), $e->getLine());
+    error_log(sprintf("Exception: %s on %s:%d\n\n", $e->getMessage(), $e->getFile(), $e->getLine()));
     exit(1);
 }
