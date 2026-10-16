@@ -6,6 +6,7 @@ require_once(dirname(__DIR__) . "/vendor/autoload.php");
 require_once(dirname(__DIR__) . "/src/TelegramMarkdown.php");
 
 use TelegramBot\Api\Client;
+use TelegramBot\Api\BotApi;
 use TelegramBot\Api\Exception;
 use src\TelegramMarkdown;
 
@@ -14,6 +15,7 @@ const DEBUG_USER = "pwsdotru";
 try {
     $config = parse_ini_file(__DIR__ . "/config.ini");
     $bot = new Client($config["TOKEN"]);
+    $api = new BotApi($config["TOKEN"]);
 
     $bot->command('help', function ($message) use ($bot) {
         $msg = "Bot help you save text and format for any telegram post. Just forward any post to bot and get text file with markdown.";
@@ -27,11 +29,20 @@ try {
         $bot->sendMessage($message->getChat()->getId(), $msg, "markdown");
     });
 
-    $bot->on(function ($update) use ($bot) {
+    $bot->on(function ($update) use ($bot, $api) {
         /** @var \TelegramBot\Api\Types\Update $update */
         /** @var \TelegramBot\Api\Types\Message $message */
         $message = $update->getMessage();
         try {
+            /** @var \TelegramBot\Api\Types\Document $doc */
+            $doc = $message->getDocument();
+            if (null !== $doc && "text/markdown" === $doc->getMimeType()) {
+                $content = $api->downloadFile($doc->getFileId());
+                if ($content) {
+                    $bot->sendMessage($message->getChat()->getId(), $content, "markdown");
+                }
+                return;
+            }
             if (DEBUG_USER === $message->getFrom()->getUsername()) {
                 $origfile = tempnam(sys_get_temp_dir(), 'origifile');
                 if ($origfile) {
@@ -65,7 +76,7 @@ try {
             if ($tempfile) {
                 $parser = new TelegramMarkdown($message->getText(), $message->getEntities());
                 file_put_contents($tempfile, $parser->getCode());
-                $file = new \CURLFile($tempfile, "plain/text", "post" . $message->getMessageId() . ".txt");
+                $file = new \CURLFile($tempfile, "plain/text", "post" . $message->getMessageId() . ".md");
                 $bot->sendDocument(
                     $message->getChat()->getId(),
                     $file,
