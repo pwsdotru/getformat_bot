@@ -36,10 +36,11 @@ try {
         try {
             /** @var \TelegramBot\Api\Types\Document $doc */
             $doc = $message->getDocument();
-            if (null !== $doc && "text/markdown" === $doc->getMimeType()) {
+            if (null !== $doc && in_array($doc->getMimeType(), ["text/markdown", "application/octet-stream"])) {
                 $content = $api->downloadFile($doc->getFileId());
+                $type = "html" === $message->getText() ? "html" : "markdown";
                 if ($content) {
-                    $bot->sendMessage($message->getChat()->getId(), $content, "markdown");
+                    $bot->sendMessage($message->getChat()->getId(), $content, $type);
                 }
                 return;
             }
