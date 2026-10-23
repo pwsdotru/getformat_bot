@@ -38,7 +38,7 @@ try {
             $doc = $message->getDocument();
             if (null !== $doc && in_array($doc->getMimeType(), ["text/markdown", "application/octet-stream"])) {
                 $content = $api->downloadFile($doc->getFileId());
-                $type = "html" === $message->getText() ? "html" : "markdown";
+                $type = "text/markdown" === $doc->getMimeType() ? "markdown" : "html";
                 if ($content) {
                     $bot->sendMessage($message->getChat()->getId(), $content, $type);
                 }
