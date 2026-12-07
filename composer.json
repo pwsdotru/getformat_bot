@@ -19,7 +19,8 @@
   "require": {
     "php": ">=8.3",
     "ext-mbstring": "*",
-    "telegram-bot/api": "*"
+    "telegram-bot/api": "*",
+    "pwsdotru/tg-markdown-parser": "^1.0"
   },
   "require-dev": {
     "squizlabs/php_codesniffer": "4.*"

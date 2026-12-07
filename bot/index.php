@@ -8,7 +8,8 @@ require_once(dirname(__DIR__) . "/src/TelegramMarkdown.php");
 use TelegramBot\Api\Client;
 use TelegramBot\Api\BotApi;
 use TelegramBot\Api\Exception;
-use src\TelegramMarkdown;
+use TgMarkdownParser\Parser;
+use CURLFile;
 
 const DEBUG_USER = "pwsdotru";
 
@@ -48,7 +49,7 @@ try {
                 $origfile = tempnam(sys_get_temp_dir(), 'origifile');
                 if ($origfile) {
                     file_put_contents($origfile, $message->getText());
-                    $original = new \CURLFile($origfile, "plain/text", "original" . $message->getMessageId() . ".txt");
+                    $original = new CURLFile($origfile, "plain/text", "original" . $message->getMessageId() . ".txt");
                     $bot->sendDocument(
                         $message->getChat()->getId(),
                         $original,
@@ -62,7 +63,7 @@ try {
                     $entityfile = tempnam(sys_get_temp_dir(), 'entity');
                     if ($entityfile) {
                         file_put_contents($entityfile, print_r($entities, true));
-                        $entity = new \CURLFile($entityfile, "plain/text", "entity" . $message->getMessageId() . ".txt");
+                        $entity = new CURLFile($entityfile, "plain/text", "entity" . $message->getMessageId() . ".txt");
                         $bot->sendDocument(
                             $message->getChat()->getId(),
                             $entity,
@@ -75,9 +76,10 @@ try {
             }
             $tempfile = tempnam(sys_get_temp_dir(), 'getformatbot');
             if ($tempfile) {
-                $parser = new TelegramMarkdown($message->getText(), $message->getEntities());
-                file_put_contents($tempfile, $parser->getCode());
-                $file = new \CURLFile($tempfile, "plain/text", "post" . $message->getMessageId() . ".md");
+                $parser = new Parser($message->getText(), $message->getEntities());
+                $parser->parse();
+                file_put_contents($tempfile, $parser->getMarkdown());
+                $file = new CURLFile($tempfile, "plain/text", "post" . $message->getMessageId() . ".md");
                 $bot->sendDocument(
                     $message->getChat()->getId(),
                     $file,
