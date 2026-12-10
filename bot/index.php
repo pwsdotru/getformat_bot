@@ -75,7 +75,17 @@ try {
             }
             $tempfile = tempnam(sys_get_temp_dir(), 'getformatbot');
             if ($tempfile) {
-                $parser = new Parser($message->getText(), $message->getEntities());
+                $entities = [];
+                /** @var TelegramBot\Api\Types\MessageEntity $e */
+                foreach ($message->getEntities() as $e) {
+                    $entities[] = [
+                        'type' => $e->getType(),
+                        'offset' => $e->getOffset(),
+                        'length' => $e->getLength(),
+                        'url' => $e->getUrl(),
+                        ];
+                }
+                $parser = new Parser($message->getText(), $entities);
                 $parser->parse();
                 file_put_contents($tempfile, $parser->getMarkdown());
                 $file = new CURLFile($tempfile, "plain/text", "post" . $message->getMessageId() . ".md");
